@@ -176,11 +176,9 @@ export default function ProtectedRoute({
     // Wait until auth state has resolved
     if (loading) return;
 
-    // Not logged in → go to login with return URL
+    // // Not logged in → go to login with return URL
     if (!isAuthenticated) {
-      const url = new URL(redirectTo, window.location.origin);
-      url.searchParams.set("from", pathname);
-      router.replace(url.pathname + url.search);
+      router.replace(`${redirectTo}?from=${encodeURIComponent(pathname)}`);
     }
   }, [loading, isAuthenticated, router, pathname, redirectTo]);
 
@@ -189,13 +187,13 @@ export default function ProtectedRoute({
     return <>{loadingComponent ?? <DefaultLoader />}</>;
   }
 
-  // ── Not authenticated → blank while redirecting ──
-  if (!isAuthenticated) {
-    return null;
+//   // ── Not authenticated → blank while redirecting ──
+  if (!isAuthenticated && window.location.pathname!=='/admin/login') {
+    return router.push('/admin/login');
   }
 
-  // ── Role check ──
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+//   // ── Role check ──
+ if (allowedRoles && (!user || !allowedRoles.includes(user.role))) {
     return <UnauthorizedScreen onBack={() => router.push("/admin")} />;
   }
 

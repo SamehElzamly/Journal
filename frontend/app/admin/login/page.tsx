@@ -1,44 +1,3 @@
-// app/admin/login/page.tsx  — add this at the TOP of your existing login page
-// This snippet replaces the handleSubmit logic to use AuthContext
-
-// ─── Add these imports to your login page ────────────────────────────────────
-// import { useAuth } from "@/context/AuthContext";
-// import { useSearchParams } from "next/navigation";
-
-// ─── Replace the existing handleSubmit with this ─────────────────────────────
-/*
-  const { login, isAuthenticated, loading } = useAuth();
-  const searchParams = useSearchParams();
-
-  // If already logged in, redirect immediately
-  useEffect(() => {
-    if (!loading && isAuthenticated) {
-      const from = searchParams.get("from") ?? "/admin";
-      router.replace(from);
-    }
-  }, [loading, isAuthenticated, router, searchParams]);
-
-  const handleSubmit = async () => {
-    if (!form.email.trim() || !form.password.trim()) {
-      setError("يرجى ملء جميع الحقول");
-      return;
-    }
-    setError("");
-    setLoading(true);
-
-    const result = await login(form.email, form.password);
-
-    if (result.ok) {
-      const from = searchParams.get("from") ?? "/admin";
-      router.push(from);
-    } else {
-      setError(result.message ?? "بيانات الدخول غير صحيحة");
-    }
-    setLoading(false);
-  };
-*/
-
-// ─── FULL standalone login page with AuthContext wired in ─────────────────────
 "use client";
 
 import { useState, useEffect } from "react";
@@ -108,7 +67,6 @@ export default function LoginPage() {
       </div>
     );
   }
-
   return (
     <>
       <style>{`

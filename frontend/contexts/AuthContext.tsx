@@ -9,6 +9,7 @@ import {
   ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { apiFetch } from "@/api/client";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -81,25 +82,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       try {
-        const res = await fetch(`${API}/auth/login`, {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-
-        const data = await res.json();
-
-        if (res.ok && data.success) {
+        const res = await fetch(API+'/auth/login',{
+          method:"POST"
+          ,body:JSON.stringify({
+            email,password
+          })
+        })
+        console.log(res);
+        const data=await res.json()
           // Immediately update context with user from login response
           // (so we don't need a second /me round-trip)
-          setState({
-            user: data.data?.user ?? data.user ?? null,
-            loading: false,
-            isAuthenticated: true,
-          });
+          // setState({
+          //   user: data.data?.user ?? data.user ?? null,
+          //   loading: false,
+          //   isAuthenticated: true,
+          // });
+          
           return { ok: true };
-        }
 
         return { ok: false, message: data.message ?? "بيانات الدخول غير صحيحة" };
       } catch {
@@ -120,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Best-effort — clear local state regardless
     } finally {
       setState({ user: null, loading: false, isAuthenticated: false });
-      router.push("/admin/login");
+      router.push("/login");
     }
   }, [router]);
 
