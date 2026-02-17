@@ -1,7 +1,7 @@
 import { apiFetch, handleApiError } from "../client"
 
 const Base_URL = {
-    articles: "/api/articles"
+    articles: "/articles"
 }
 export interface article {
     title: string,

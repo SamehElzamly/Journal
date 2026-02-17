@@ -1,4 +1,7 @@
-        .hero-section {
+body {
+    font-family: 'Cairo', sans-serif;
+    direction: rtl;
+}        .hero-section {
             position: relative;
             border-radius: 20px;
             overflow: hidden;
@@ -14,20 +17,15 @@
         .hero-skeleton {
             min-height: 520px;
             border-radius: 20px;
-            background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
-            background-size: 200% 100%;
-            animation: shimmer 1.6s infinite;
             margin-bottom: 48px;
         }
 
-        @keyframes shimmer {
-            0% {
-                background-position: 200% 0;
-            }
-
-            100% {
-                background-position: -200% 0;
-            }
+        .hero-skeleton,
+        .skeleton-img,
+        .sk-line {
+            background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.6s infinite;
         }
 
         .hero-bg {
@@ -52,8 +50,6 @@
             position: relative;
             z-index: 2;
             padding: clamp(24px, 4vw, 48px);
-            direction: rtl;
-            font-family: 'Cairo', sans-serif;
         }
 
         .hero-badge {
@@ -139,7 +135,6 @@
             text-decoration: none;
             padding: 12px 24px;
             border-radius: 12px;
-            font-family: 'Cairo', sans-serif;
             font-size: 14px;
             font-weight: 700;
             transition: all 0.2s;
@@ -224,8 +219,6 @@
 
         .news-grid-section {
             margin-bottom: 56px;
-            font-family: 'Cairo', sans-serif;
-            direction: rtl;
         }
 
         /* Section header */
@@ -286,7 +279,6 @@
         .news-tab {
             padding: 7px 16px;
             border-radius: 20px;
-            font-family: 'Cairo', sans-serif;
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
@@ -379,7 +371,6 @@
             font-weight: 700;
             padding: 3px 10px;
             border-radius: 12px;
-            font-family: 'Cairo', sans-serif;
             letter-spacing: 0.3px;
         }
 
@@ -471,17 +462,13 @@
 
         .skeleton-img {
             aspect-ratio: 16/9;
-            background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
             background-size: 200% 100%;
-            animation: shimmer 1.6s infinite;
         }
 
         .sk-line {
             height: 12px;
             border-radius: 6px;
-            background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
             background-size: 200% 100%;
-            animation: shimmer 1.6s infinite;
             margin-bottom: 10px;
         }
 
@@ -504,29 +491,7 @@
             margin-top: 4px;
         }
 
-        @keyframes shimmer {
-            0% {
-                background-position: 200% 0;
-            }
-
-            100% {
-                background-position: -200% 0;
-            }
-        }
-
-        @keyframes shimmer {
-            0% {
-                background-position: 200% 0;
-            }
-
-            100% {
-                background-position: -200% 0;
-            }
-        }
-
         .latest-section {
-            font-family: 'Cairo', sans-serif;
-            direction: rtl;
             margin-bottom: 56px;
             display: grid;
             grid-template-columns: 1fr 300px;
@@ -626,7 +591,6 @@
             text-align: center;
             flex-shrink: 0;
             line-height: 1;
-            font-family: 'Cairo', sans-serif;
         }
 
         .latest-item:hover .latest-number {
@@ -696,15 +660,6 @@
             padding: 2px 8px;
             border-radius: 10px;
         }
-
-        /* Skeleton line */
-        .sk-line {
-            border-radius: 6px;
-            background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
-            background-size: 200% 100%;
-            animation: shimmer 1.6s infinite;
-        }
-
         /* Sidebar */
         .latest-sidebar {
             display: flex;
@@ -816,4 +771,13 @@
             font-size: 13px;
             color: #475569;
             margin-bottom: 4px;
+        }
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
         }

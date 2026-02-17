@@ -1,8 +1,4 @@
-export const API_BASE_URL='http://localhost:5000'
-//export  const API_BASE_URL='http://10.10.1.201:8080'
-//export  const API_BASE_URL='https://localhost:7273'
-  // export  const API_BASE_URL='/api'
-  // export  const API_BASE_URL='https://sp.itda.gov.eg:8082/api'
+
 // 
 // export function getAuthToken() {
 //   if (typeof window === "undefined") return null;
@@ -36,7 +32,7 @@ export async function apiFetch(path:string, options: { headers?: Record<string, 
     ...(options.headers || {}),
   };
   try{
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL }${path}`, {
       ...options,
       headers,
     });
