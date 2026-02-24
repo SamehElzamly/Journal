@@ -35,7 +35,6 @@ export default function LoginPage() {
     setSubmitting(true);
 
     const result = await login(form.email, form.password);
-
     if (result.ok) {
       const from = searchParams.get("from") ?? "/admin";
       router.push(from);
@@ -43,6 +42,7 @@ export default function LoginPage() {
       setError(result.message ?? "بيانات الدخول غير صحيحة");
       setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -175,7 +175,7 @@ export default function LoginPage() {
             <h1 className="brand-headline">لوحة تحكم<br /><span>احترافية</span> لإدارة<br />محتواك</h1>
             <p className="brand-sub">أنشئ المقالات، تحكم في الثيمات،<br />وراقب أداء موقعك من مكان واحد</p>
             <div className="brand-stats">
-              {[["∞","مقالات"],["24/7","متاح"],["🔒","آمن"]].map(([v,l])=>(
+              {[["∞", "مقالات"], ["24/7", "متاح"], ["🔒", "آمن"]].map(([v, l]) => (
                 <div key={l} className="brand-stat">
                   <div className="brand-stat-value">{v}</div>
                   <div className="brand-stat-label">{l}</div>
@@ -214,9 +214,9 @@ export default function LoginPage() {
                   className={`field-input${error ? " err" : ""}`}
                   type="email" placeholder="example@news.com"
                   value={form.email}
-                  onChange={e => { setForm({...form,email:e.target.value}); setError(""); }}
+                  onChange={e => { setForm({ ...form, email: e.target.value }); setError(""); }}
                   onKeyDown={handleKeyDown}
-                  autoComplete="email" dir="ltr" style={{direction:"ltr",textAlign:"right"}}
+                  autoComplete="email" dir="ltr" style={{ direction: "ltr", textAlign: "right" }}
                 />
                 <span className="field-input-icon">✉️</span>
               </div>
@@ -233,13 +233,13 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={form.password}
-                  onChange={e => { setForm({...form,password:e.target.value}); setError(""); }}
+                  onChange={e => { setForm({ ...form, password: e.target.value }); setError(""); }}
                   onKeyDown={handleKeyDown}
                   autoComplete="current-password"
-                  style={{paddingLeft:44}}
+                  style={{ paddingLeft: 44 }}
                 />
                 <span className="field-input-icon">🔑</span>
-                <button type="button" className="pw-toggle" onClick={() => setShowPassword(v=>!v)}>
+                <button type="button" className="pw-toggle" onClick={() => setShowPassword(v => !v)}>
                   {showPassword ? "🙈" : "👁"}
                 </button>
               </div>
