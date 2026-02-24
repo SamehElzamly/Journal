@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { login, isAuthenticated,user, loading: authLoading } = useAuth();
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
@@ -19,12 +19,12 @@ export default function LoginPage() {
   useEffect(() => { setMounted(true); }, []);
 
   // Already logged in → redirect
-  useEffect(() => {
-    if (!authLoading && isAuthenticated) {
-      const from = searchParams.get("from") ?? "/admin";
-      router.replace(from);
-    }
-  }, [authLoading, isAuthenticated, router, searchParams]);
+useEffect(() => {
+  if (!authLoading && isAuthenticated) {
+    const from = searchParams.get("from") ?? "/admin";
+    router.replace(from);
+  }
+}, [authLoading, isAuthenticated, router, searchParams]);
 
   const handleSubmit = async () => {
     if (!form.email.trim() || !form.password.trim()) {
@@ -35,12 +35,13 @@ export default function LoginPage() {
     setSubmitting(true);
 
     const result = await login(form.email, form.password);
+    console.log(result);
+    
     if (result.ok) {
       const from = searchParams.get("from") ?? "/admin";
       router.push(from);
     } else {
       setError(result.message ?? "بيانات الدخول غير صحيحة");
-      setSubmitting(false);
     }
     setSubmitting(false);
   };
@@ -49,24 +50,24 @@ export default function LoginPage() {
     if (e.key === "Enter") handleSubmit();
   };
 
-  // Show auth loading spinner while checking session on initial load
-  if (authLoading) {
-    return (
-      <div style={{
-        minHeight: "100vh", background: "#070d1a",
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
-        <div style={{
-          width: 36, height: 36,
-          border: "3px solid rgba(245,158,11,0.15)",
-          borderTopColor: "#f59e0b",
-          borderRadius: "50%",
-          animation: "spin 0.8s linear infinite",
-        }} />
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
-  }
+  // if (authLoading) {
+  //   return (
+  //     <div style={{
+  //       minHeight: "100vh", background: "#070d1a",
+  //       display: "flex", alignItems: "center", justifyContent: "center",
+  //     }}>
+  //       <div style={{
+  //         width: 36, height: 36,
+  //         border: "3px solid rgba(245,158,11,0.15)",
+  //         borderTopColor: "#f59e0b",
+  //         borderRadius: "50%",
+  //         animation: "spin 0.8s linear infinite",
+  //       }} />
+  //       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+  //     </div>
+  //   );
+  // }
+
   return (
     <>
       <style>{`
@@ -106,7 +107,6 @@ export default function LoginPage() {
         .brand-logo-text span { color:#f59e0b; }
         .brand-headline { font-size:32px;font-weight:900;color:#f1f5f9;line-height:1.3;margin-bottom:16px; }
         .brand-headline span { color:#f59e0b;position:relative; }
-        .brand-headline span::after { content:'';position:absolute;bottom:-2px;right:0;left:0;height:2px;background:#f59e0b;border-radius:1px; }
         .brand-sub { font-size:15px;color:#475569;line-height:1.7;margin-bottom:48px; }
         .brand-stats { display:flex;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:16px;overflow:hidden; }
         .brand-stat { flex:1;padding:18px 12px;text-align:center;border-left:1px solid rgba(255,255,255,0.06); }
@@ -148,7 +148,7 @@ export default function LoginPage() {
         .pw-toggle { position:absolute;left:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;font-size:16px;padding:2px;line-height:1;transition:color 0.2s; }
         .pw-toggle:hover { color:#94a3b8; }
         .error-msg { display:flex;align-items:center;gap:8px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:10px;padding:12px 14px;font-size:13px;color:#fca5a5;margin-bottom:20px;animation:shakeIn 0.4s ease; }
-        .submit-btn { width:100%;background:#f59e0b;color:#0b1120;border:none;padding:14px;border-radius:12px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;overflow:hidden;margin-bottom:24px; }
+        .submit-btn { width:100%;background:#f59e0b;color:#0b1120;border:none;padding:14px;border-radius:12px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:24px; }
         .submit-btn:hover:not(:disabled) { background:#fbbf24;transform:translateY(-1px);box-shadow:0 8px 32px rgba(245,158,11,0.4); }
         .submit-btn:disabled { opacity:0.6;cursor:not-allowed; }
         .spinner { width:18px;height:18px;border:2.5px solid rgba(11,17,32,0.3);border-top-color:#0b1120;border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0; }
@@ -186,7 +186,7 @@ export default function LoginPage() {
               <div className="brand-note-icon">🛡️</div>
               <div className="brand-note-text">
                 <strong>دخول آمن ومشفّر</strong>
-                جميع البيانات محمية بتشفير SSL. لا تشارك كلمة مرورك مع أي شخص.
+                جميع البيانات محمية. لا تشارك كلمة مرورك مع أي شخص.
               </div>
             </div>
           </div>
@@ -212,11 +212,14 @@ export default function LoginPage() {
               <div className="field-input-wrap">
                 <input
                   className={`field-input${error ? " err" : ""}`}
-                  type="email" placeholder="example@news.com"
+                  type="email"
+                  placeholder="example@news.com"
                   value={form.email}
                   onChange={e => { setForm({ ...form, email: e.target.value }); setError(""); }}
                   onKeyDown={handleKeyDown}
-                  autoComplete="email" dir="ltr" style={{ direction: "ltr", textAlign: "right" }}
+                  autoComplete="email"
+                  dir="ltr"
+                  style={{ direction: "ltr", textAlign: "right" }}
                 />
                 <span className="field-input-icon">✉️</span>
               </div>
@@ -225,7 +228,6 @@ export default function LoginPage() {
             <div className="field">
               <label className="field-label">
                 <span>كلمة المرور</span>
-                <a href="/admin/forgot-password">نسيت كلمة المرور؟</a>
               </label>
               <div className="field-input-wrap">
                 <input

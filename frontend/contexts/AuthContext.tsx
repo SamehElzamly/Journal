@@ -9,7 +9,6 @@ import {
   ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch } from "@/api/client";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,109 +21,145 @@ export interface AuthUser {
 
 interface AuthState {
   user: AuthUser | null;
-  loading: boolean;       // true while the initial /me check is running
+  loading: boolean;
   isAuthenticated: boolean;
 }
 
 interface AuthContextValue extends AuthState {
   login: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
-  logout: () => Promise<void>;
-  refresh: () => Promise<void>;  // re-fetch /me manually if needed
+  logout: () => void;
+  token: string | null;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const TOKEN_KEY = "nabdnews_token";
+
+function saveToken(token: string) {
+  if (typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token);
+}
+
+function loadToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+function removeToken() {
+  if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY);
+}
+
+// Decode JWT payload without a library
+function decodeToken(token: string): (AuthUser & { exp: number }) | null {
+  try {
+    const payload = token.split(".")[1];
+    const decoded = JSON.parse(atob(payload));
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+function isTokenExpired(token: string): boolean {
+  const decoded = decodeToken(token);
+  if (!decoded) return true;
+  // exp is in seconds
+  return Date.now() / 1000 > decoded.exp;
 }
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// ─── Provider ─────────────────────────────────────────────────────────────────
-
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+
+// ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+
+  const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<AuthState>({
     user: null,
     loading: true,
     isAuthenticated: false,
   });
 
-  // Fetch current user from /api/auth/me
-  const fetchMe = useCallback(async () => {
+  // Restore session from localStorage on mount
+  useEffect(() => {
+    const stored = loadToken();
+
+    if (!stored || isTokenExpired(stored)) {
+      // No token or expired
+      removeToken();
+      setState({ user: null, loading: false, isAuthenticated: false });
+      return;
+    }
+
+    // Valid token — decode user from it (no extra network call needed)
+    const decoded = decodeToken(stored);
+    if (!decoded) {
+      removeToken();
+      setState({ user: null, loading: false, isAuthenticated: false });
+      return;
+    }
+
+    setToken(stored);
+    setState({
+      user: {
+        _id: decoded._id ?? "",
+        name: (decoded as any).name ?? "",
+        email: (decoded as any).email ?? "",
+        role: (decoded as any).role,
+      },
+      loading: false,
+      isAuthenticated: true,
+    });
+  }, []);
+
+  // ── login ──
+  const login = useCallback(async (email: string, password: string) => {
     try {
-      const res = await fetch(`${API}/auth/me`, {
-        credentials: "include",
-        cache: "no-store",
+      const res = await fetch(`${API}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        setState({
-          user: data.data ?? data.user ?? null,
-          loading: false,
-          isAuthenticated: true,
-        });
-      } else {
-        // Not authenticated
-        setState({ user: null, loading: false, isAuthenticated: false });
+      const data = await res.json();
+
+      if (!res.ok) {
+        // Server returned 4xx/5xx
+        return { ok: false, message: data.message ?? "بيانات الدخول غير صحيحة" };
       }
+
+      // Backend returns { success, data: { user, token } }
+      const jwt: string = data.data?.token ?? data.token;
+      const user: AuthUser = data.data?.user ?? data.user;
+
+      if (!jwt || !user) {
+        return { ok: false, message: "استجابة غير متوقعة من الخادم" };
+      }
+
+      saveToken(jwt);
+      setToken(jwt);
+      setState({ user, loading: false, isAuthenticated: true });
+
+      return { ok: true,...data };
     } catch {
-      // Network error — treat as unauthenticated but don't crash
-      setState({ user: null, loading: false, isAuthenticated: false });
+      return { ok: false, message: "تعذّر الاتصال بالخادم" };
     }
   }, []);
 
-  // Run once on mount
-  useEffect(() => {
-    fetchMe();
-  }, [fetchMe]);
-
-  // ── login ──
-  const login = useCallback(
-    async (email: string, password: string) => {
-      try {
-        const res = await fetch(API + '/auth/login', {
-          method: "POST"
-          , body: JSON.stringify({
-            email, password
-          }),
-          headers: {
-            "Content-Type": "application/json"
-          }
-        })
-        const data = await res.json()
-        return {
-          ok:true,...data};
-      } catch {
-        return { ok: false, message: "تعذّر الاتصال بالخادم" };
-      }
-    },
-    []
-  );
-
   // ── logout ──
-  const logout = useCallback(async () => {
-    try {
-      await fetch(`${API}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch {
-      // Best-effort — clear local state regardless
-    } finally {
-      setState({ user: null, loading: false, isAuthenticated: false });
-      router.push("/login");
-    }
+  const logout = useCallback(() => {
+    removeToken();
+    setToken(null);
+    setState({ user: null, loading: false, isAuthenticated: false });
+    router.push("/admin/login");
   }, [router]);
 
   return (
-    <AuthContext.Provider
-      value={{
-        ...state,
-        login,
-        logout,
-        refresh: fetchMe,
-      }}
-    >
+    <AuthContext.Provider value={{ ...state, token, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
@@ -134,8 +169,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error("useAuth must be used inside <AuthProvider>");
-  }
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
   return ctx;
 }

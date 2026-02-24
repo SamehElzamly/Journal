@@ -8,15 +8,8 @@ import { useAuth, AuthUser } from "@/contexts/AuthContext";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  /**
-   * Roles that are allowed to access this route.
-   * Leave undefined to allow any authenticated user.
-   * Example: allowedRoles={["admin"]}
-   */
   allowedRoles?: AuthUser["role"][];
-  /** Where to send unauthenticated users. Defaults to /admin/login */
   redirectTo?: string;
-  /** Custom component to render while auth state is loading */
   loadingComponent?: React.ReactNode;
 }
 
@@ -39,7 +32,6 @@ function DefaultLoader() {
           font-family: 'Cairo', sans-serif;
           direction: rtl;
         }
-
         .pr-logo {
           display: flex;
           align-items: center;
@@ -54,11 +46,8 @@ function DefaultLoader() {
           font-size: 22px; font-weight: 900; color: #0b1120;
           box-shadow: 0 4px 24px rgba(245,158,11,0.3);
         }
-        .pr-logo-text {
-          font-size: 22px; font-weight: 900; color: #f1f5f9;
-        }
+        .pr-logo-text { font-size: 22px; font-weight: 900; color: #f1f5f9; }
         .pr-logo-text span { color: #f59e0b; }
-
         .pr-spinner-wrap {
           display: flex;
           flex-direction: column;
@@ -73,16 +62,8 @@ function DefaultLoader() {
           border-radius: 50%;
           animation: pr-spin 0.8s linear infinite;
         }
-        .pr-spinner-text {
-          font-size: 13px;
-          color: #475569;
-          font-weight: 600;
-        }
-
-        .pr-dots {
-          display: flex; gap: 6px;
-          animation: pr-fade-in 0.4s ease 0.25s both;
-        }
+        .pr-spinner-text { font-size: 13px; color: #475569; font-weight: 600; }
+        .pr-dots { display: flex; gap: 6px; animation: pr-fade-in 0.4s ease 0.25s both; }
         .pr-dot {
           width: 6px; height: 6px; border-radius: 50%;
           background: rgba(245,158,11,0.3);
@@ -93,9 +74,8 @@ function DefaultLoader() {
 
         @keyframes pr-spin    { to { transform: rotate(360deg); } }
         @keyframes pr-fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-        @keyframes pr-pulse   { 0%, 100% { background: rgba(245,158,11,0.2); transform: scale(1); } 50% { background: #f59e0b; transform: scale(1.4); } }
+        @keyframes pr-pulse   { 0%,100%{background:rgba(245,158,11,.2);transform:scale(1)} 50%{background:#f59e0b;transform:scale(1.4)} }
       `}</style>
-
       <div className="pr-loader" role="status" aria-label="جارٍ التحقق من الهوية">
         <div className="pr-logo">
           <div className="pr-logo-icon">ن</div>
@@ -106,9 +86,7 @@ function DefaultLoader() {
           <span className="pr-spinner-text">جارٍ التحقق من الصلاحيات...</span>
         </div>
         <div className="pr-dots">
-          <div className="pr-dot" />
-          <div className="pr-dot" />
-          <div className="pr-dot" />
+          <div className="pr-dot" /><div className="pr-dot" /><div className="pr-dot" />
         </div>
       </div>
     </>
@@ -122,28 +100,20 @@ function UnauthorizedScreen({ onBack }: { onBack: () => void }) {
     <>
       <style>{`
         .pr-unauth {
-          min-height: 100vh;
-          background: #070d1a;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 16px;
-          font-family: 'Cairo', sans-serif;
-          direction: rtl;
-          text-align: center;
-          padding: 32px;
+          min-height: 100vh; background: #070d1a;
+          display: flex; flex-direction: column; align-items: center;
+          justify-content: center; gap: 16px;
+          font-family: 'Cairo', sans-serif; direction: rtl;
+          text-align: center; padding: 32px;
         }
         .pr-unauth-icon { font-size: 56px; margin-bottom: 8px; }
         .pr-unauth h2 { font-size: 22px; font-weight: 800; color: #f1f5f9; margin-bottom: 4px; }
         .pr-unauth p  { font-size: 14px; color: #475569; max-width: 320px; line-height: 1.6; }
         .pr-unauth-btn {
-          margin-top: 8px;
-          padding: 11px 28px;
+          margin-top: 8px; padding: 11px 28px;
           background: #f59e0b; color: #0b1120;
           border: none; border-radius: 10px;
-          font-family: 'Cairo', sans-serif;
-          font-size: 14px; font-weight: 700;
+          font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 700;
           cursor: pointer; transition: background 0.2s;
         }
         .pr-unauth-btn:hover { background: #fbbf24; }
@@ -152,9 +122,7 @@ function UnauthorizedScreen({ onBack }: { onBack: () => void }) {
         <div className="pr-unauth-icon">🚫</div>
         <h2>غير مصرح لك بالدخول</h2>
         <p>ليس لديك الصلاحية اللازمة للوصول إلى هذه الصفحة</p>
-        <button className="pr-unauth-btn" onClick={onBack}>
-          العودة للوحة التحكم
-        </button>
+        <button className="pr-unauth-btn" onClick={onBack}>العودة للوحة التحكم</button>
       </div>
     </>
   );
@@ -165,7 +133,7 @@ function UnauthorizedScreen({ onBack }: { onBack: () => void }) {
 export default function ProtectedRoute({
   children,
   allowedRoles,
-  redirectTo = "/admin/login",
+  redirectTo = "/login",
   loadingComponent,
 }: ProtectedRouteProps) {
   const { user, loading, isAuthenticated } = useAuth();
@@ -173,10 +141,12 @@ export default function ProtectedRoute({
   const pathname = usePathname();
 
   useEffect(() => {
+    console.log(user,isAuthenticated);
+    
     // Wait until auth state has resolved
     if (loading) return;
 
-    // // Not logged in → go to login with return URL
+    // Not logged in → redirect to login with return URL
     if (!isAuthenticated) {
       router.replace(`${redirectTo}?from=${encodeURIComponent(pathname)}`);
     }
@@ -187,13 +157,13 @@ export default function ProtectedRoute({
     return <>{loadingComponent ?? <DefaultLoader />}</>;
   }
 
-//   // ── Not authenticated → blank while redirecting ──
-  if (!isAuthenticated && window.location.pathname!=='/admin/login') {
-    return router.push('/admin/login');
+  // ── Not authenticated → render nothing while redirect is in flight ──
+  if (!isAuthenticated) {
+    return null;
   }
 
-//   // ── Role check ──
- if (allowedRoles && (!user || !allowedRoles.includes(user.role))) {
+  // ── Role check ──
+  if (allowedRoles && (!user || !allowedRoles.includes(user.role))) {
     return <UnauthorizedScreen onBack={() => router.push("/admin")} />;
   }
 
