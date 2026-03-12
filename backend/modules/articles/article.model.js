@@ -48,9 +48,7 @@ const articleSchema = new mongoose.Schema(
     seo: {
       title: String,
       description: String,
-    },
-    tenant: { type: mongoose.Schema.Types.ObjectId, ref: "Tenant", required: true },
-
+    }
   },
   { timestamps: true },
   

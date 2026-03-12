@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { edit_article, get_article, new_article } from "@/api/endpoints/Articles";
 
 interface ArticleForm {
   title: string;
@@ -10,7 +11,7 @@ interface ArticleForm {
   tags: string;
   category: string;
   isPublished: boolean;
-}
+  coverImage?: string;}
 
 const CATEGORIES = ["تكنولوجيا", "رياضة", "سياسة", "اقتصاد", "عالم", "ترفيه", "صحة", "علوم"];
 
@@ -26,6 +27,7 @@ export default function ArticleEditor({ id }: { id?: string }) {
     tags: "",
     category: "",
     isPublished: false,
+    coverImage: "",
   });
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
@@ -37,57 +39,102 @@ export default function ArticleEditor({ id }: { id?: string }) {
     setTimeout(() => setToast(null), 3500);
   };
 
+  // Fetch article data in edit mode
   useEffect(() => {
     if (!isEdit) return;
-    fetch(`http://localhost:5000/api/articles/${id}`, { credentials: "include" })
-      .then((r) => r.json())
-      .then((res) => {
-        const d = res.data;
+
+    const fetchArticle = async () => {
+      try {
+        const data = await get_article(id!);
         setForm({
-          title: d.title || "",
-          summary: d.summary || "",
-          content: d.content || "",
-          tags: Array.isArray(d.tags) ? d.tags.join(", ") : "",
-          category: d.category || "",
-          isPublished: d.isPublished || false,
+          title: data.title,
+          summary: data.excerpt || "",
+          content: data.content,
+          tags: Array.isArray(data.tags) ? data.tags.join(", ") : "",
+          category: data.category,
+          isPublished: data.isPublished,
         });
-      })
-      .catch(() => showToast("فشل تحميل المقال", "error"))
-      .finally(() => setLoading(false));
+      } catch {
+        showToast("خطأ في جلب بيانات المقال", "error");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchArticle();
   }, [id, isEdit]);
 
+  // Update word count on content change
   useEffect(() => {
     const words = form.content.trim().split(/\s+/).filter(Boolean).length;
     setWordCount(words);
   }, [form.content]);
 
-  const handleSave = async (publish?: boolean) => {
-    if (!form.title.trim()) { showToast("العنوان مطلوب", "error"); return; }
+  const handleSave = async (publish: boolean) => {
+    if (!form.title.trim()) {
+      showToast("العنوان مطلوب", "error");
+      return;
+    }
+
     setSaving(true);
+
+    const tagsArray = form.tags
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+
     const payload = {
-      ...form,
-      tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean),
-      isPublished: publish !== undefined ? publish : form.isPublished,
+      title: form.title,
+      excerpt: form.summary,
+      content: form.content,
+      category: form.category,
+      tags: tagsArray,
+      coverImage: form.coverImage || "",
+      isPublished: publish,
     };
+
     try {
-      const url = isEdit
-        ? `http://localhost:5000/api/articles/${id}`
-        : "http://localhost:5000/api/articles";
-      const res = await fetch(url, {
-        method: isEdit ? "PUT" : "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        showToast(isEdit ? "تم الحفظ بنجاح ✅" : "تم إنشاء المقال ✅");
-        if (!isEdit) {
-          setTimeout(() => router.push("/admin/articles"), 1200);
+      if (isEdit) {
+        // Edit existing article
+        console.log('edit');
+        
+        const data = await edit_article(
+          id!,
+          payload.title,
+          payload.excerpt,
+          payload.content,
+          payload.category,
+          payload.tags,
+          payload.coverImage || ""
+        );
+
+        if (data) {
+          setForm({
+            title: data.title,
+            summary: data.excerpt || "",
+            content: data.content,
+            tags: Array.isArray(data.tags) ? data.tags.join(", ") : "",
+            category: data.category,
+            isPublished: data.isPublished,
+          });
+          showToast(publish ? "تم نشر المقال بنجاح ✓" : "تم حفظ المسودة بنجاح ✓");
         } else {
-          setForm((f) => ({ ...f, isPublished: payload.isPublished }));
+          showToast("المقال غير موجود", "error");
         }
       } else {
-        showToast("حدث خطأ أثناء الحفظ", "error");
+        // Create new article
+        const data = await new_article(
+          payload.title,
+          payload.content,
+          false
+        );
+        console.log(data)
+        if (data) {
+          showToast(publish ? "تم نشر المقال بنجاح ✓" : "تم حفظ المسودة بنجاح ✓");
+          router.push(`/admin/articles/${data._id}`);
+        } else {
+          showToast("حدث خطأ أثناء إنشاء المقال", "error");
+        }
       }
     } catch {
       showToast("خطأ في الاتصال بالخادم", "error");
@@ -101,14 +148,17 @@ export default function ArticleEditor({ id }: { id?: string }) {
       <div style={{ fontFamily: "Cairo, sans-serif", direction: "rtl" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 800 }}>
           {[200, 100, 80, 300].map((w, i) => (
-            <div key={i} style={{
-              height: i === 2 ? 48 : i === 3 ? 200 : 44,
-              borderRadius: 12,
-              background: "linear-gradient(90deg,#0f172a 25%,#1e293b 50%,#0f172a 75%)",
-              backgroundSize: "200% 100%",
-              animation: "shimmer 1.6s infinite",
-              width: "100%",
-            }} />
+            <div
+              key={i}
+              style={{
+                height: i === 2 ? 48 : i === 3 ? 200 : 44,
+                borderRadius: 12,
+                background: "linear-gradient(90deg,#0f172a 25%,#1e293b 50%,#0f172a 75%)",
+                backgroundSize: "200% 100%",
+                animation: "shimmer 1.6s infinite",
+                width: "100%",
+              }}
+            />
           ))}
         </div>
       </div>
@@ -158,7 +208,6 @@ export default function ArticleEditor({ id }: { id?: string }) {
         .btn-success { background: #15803d; color: #f0fdf4; }
         .btn-success:hover:not(:disabled) { background: #166534; }
 
-        /* Layout */
         .editor-body {
           display: grid;
           grid-template-columns: 1fr 280px;
@@ -167,7 +216,6 @@ export default function ArticleEditor({ id }: { id?: string }) {
         }
         @media (max-width: 860px) { .editor-body { grid-template-columns: 1fr; } }
 
-        /* Panel */
         .editor-panel {
           background: #0d1526;
           border: 1px solid rgba(255,255,255,0.06);
@@ -185,7 +233,6 @@ export default function ArticleEditor({ id }: { id?: string }) {
           content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.06);
         }
 
-        /* Form fields */
         .field { margin-bottom: 18px; }
         .field:last-child { margin-bottom: 0; }
         .field-label {
@@ -204,6 +251,7 @@ export default function ArticleEditor({ id }: { id?: string }) {
           outline: none;
           transition: border-color 0.2s;
           direction: rtl;
+          box-sizing: border-box;
         }
         .field-input:focus, .field-textarea:focus, .field-select:focus {
           border-color: #f59e0b;
@@ -215,11 +263,9 @@ export default function ArticleEditor({ id }: { id?: string }) {
         .field-select option { background: #0d1526; }
         .field-hint { font-size: 11.5px; color: #334155; margin-top: 5px; }
 
-        /* Character count */
         .char-count { text-align: left; font-size: 11px; color: #334155; margin-top: 4px; }
         .char-count.warn { color: #f59e0b; }
 
-        /* Toggle */
         .toggle-wrap {
           display: flex; align-items: center; justify-content: space-between;
           padding: 14px 16px;
@@ -248,7 +294,6 @@ export default function ArticleEditor({ id }: { id?: string }) {
         }
         .toggle-switch.on .toggle-knob { transform: translateX(-20px); }
 
-        /* Stats chips */
         .stats-chips { display: flex; flex-direction: column; gap: 8px; }
         .stats-chip {
           display: flex; align-items: center; justify-content: space-between;
@@ -356,10 +401,20 @@ export default function ArticleEditor({ id }: { id?: string }) {
                 </div>
               </div>
               <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>
-                <button className="btn btn-ghost" style={{ width: "100%", justifyContent: "center" }} onClick={() => handleSave(false)} disabled={saving}>
+                <button
+                  className="btn btn-ghost"
+                  style={{ width: "100%", justifyContent: "center" }}
+                  onClick={() => handleSave(false)}
+                  disabled={saving}
+                >
                   💾 حفظ مسودة
                 </button>
-                <button className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }} onClick={() => handleSave(true)} disabled={saving}>
+                <button
+                  className="btn btn-primary"
+                  style={{ width: "100%", justifyContent: "center" }}
+                  onClick={() => handleSave(true)}
+                  disabled={saving}
+                >
                   🚀 {saving ? "جارٍ النشر..." : "نشر الآن"}
                 </button>
               </div>
@@ -393,7 +448,7 @@ export default function ArticleEditor({ id }: { id?: string }) {
               </div>
             </div>
 
-            {/* Stats (edit mode) */}
+            {/* Stats (edit mode only) */}
             {isEdit && (
               <div className="editor-panel">
                 <div className="panel-label">إحصائيات</div>

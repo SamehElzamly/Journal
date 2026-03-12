@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import ProtectedRoute from "@/components/admin/ProtectedRoute";
 
 interface Article {
   _id: string;
@@ -89,7 +90,7 @@ export default function ArticlesPage() {
   });
 
   return (
-    <>
+    <ProtectedRoute>
       <style>{`
         .arts { font-family: 'Cairo', sans-serif; direction: rtl; }
 
@@ -468,6 +469,6 @@ export default function ArticlesPage() {
           )}
         </div>
       </div>
-    </>
+    </ProtectedRoute>
   );
 }

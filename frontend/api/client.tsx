@@ -1,4 +1,5 @@
 const TOKEN_KEY = "nabdnews_token";
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 
 export class AuthenticationError extends Error {
   constructor(message: string) {
@@ -39,11 +40,11 @@ export async function apiFetch(
   }
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${path}`, {
+    const res = await fetch(`${BASE_URL}${path}`, {
       ...options,
       headers,
     });
-
+    
     if (!res.ok) {
       throw new Error(`API error: ${res.status}`);
     }

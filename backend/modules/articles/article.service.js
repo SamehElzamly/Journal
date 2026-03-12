@@ -1,7 +1,7 @@
 import Article from "./article.model.js";
 import ApiError from "../../utils/ApiError.js";
 import slugify from "slugify";
-
+import { ObjectId } from "mongodb";
 export const createArticle = async (data) => {
   const slug = slugify(data.title, { lower: true, strict: true });
 
@@ -47,6 +47,14 @@ export const getArticleBySlug = async (slug) => {
   const article = await Article.findOne({ slug, isPublished: true });
   if (!article) throw new ApiError(404, "Article not found");
 
+  article.views += 1;
+  await article.save();
+
+  return article;
+};
+export const getArticleById = async (id) => {
+  const article = await Article.findOne({ _id: new ObjectId(id), isPublished: true });
+  if (!article) throw new ApiError(404, "Article not found");
   article.views += 1;
   await article.save();
 

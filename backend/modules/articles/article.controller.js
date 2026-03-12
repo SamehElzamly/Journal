@@ -15,6 +15,10 @@ export const getBySlug = async (req, res) => {
   const article = await ArticleService.getArticleBySlug(req.params.slug);
   res.status(200).json(new ApiResponse(200, "Article fetched", article));
 };
+export const getById = async (req, res) => {
+  const article = await ArticleService.getArticleById(req.params.id);
+  res.status(200).json(new ApiResponse(200, "Article fetched", article));
+};
 
 export const update = async (req, res) => {
   const article = await ArticleService.updateArticle(

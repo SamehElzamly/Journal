@@ -1,5 +1,6 @@
 "use client";
 
+import ProtectedRoute from "@/components/admin/ProtectedRoute";
 import { useEffect, useState } from "react";
 
 interface Theme {
@@ -80,7 +81,7 @@ export default function ThemesPage() {
   };
 
   return (
-    <>
+    <ProtectedRoute>
       <style>{`
         @keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(12px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
         @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
@@ -374,6 +375,6 @@ export default function ThemesPage() {
           </div>
         </div>
       )}
-    </>
+    </ProtectedRoute>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/contexts/AuthContext";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +18,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const {logout}=useAuth()
 
   return (
     <>
@@ -327,6 +329,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             >
               <span className="adm-collapse-icon adm-nav-icon">⟩</span>
               <span className="adm-nav-label">طي الشريط</span>
+            </button>
+            <button onClick={logout}>
+              تسجيل الخروج
             </button>
           </div>
         </aside>

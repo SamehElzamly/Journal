@@ -5,118 +5,76 @@ import {
   useContext,
   useEffect,
   useState,
-  useCallback,
   ReactNode,
+  useCallback,
 } from "react";
 import { useRouter } from "next/navigation";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-export interface AuthUser {
+interface AuthUser {
   _id: string;
   name: string;
   email: string;
   role: "admin" | "editor" | "viewer";
+  exp: number;
 }
 
-interface AuthState {
+interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   isAuthenticated: boolean;
-}
-
-interface AuthContextValue extends AuthState {
   login: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
   logout: () => void;
   token: string | null;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 const TOKEN_KEY = "nabdnews_token";
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 
-function saveToken(token: string) {
-  if (typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token);
-}
-
-function loadToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-function removeToken() {
-  if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY);
-}
-
-// Decode JWT payload without a library
-function decodeToken(token: string): (AuthUser & { exp: number }) | null {
+// decode JWT
+function decodeToken(token: string): AuthUser | null {
   try {
     const payload = token.split(".")[1];
-    const decoded = JSON.parse(atob(payload));
-    return decoded;
+    return JSON.parse(atob(payload));
   } catch {
     return null;
   }
 }
 
-function isTokenExpired(token: string): boolean {
+function isExpired(token: string) {
   const decoded = decodeToken(token);
   if (!decoded) return true;
-  // exp is in seconds
   return Date.now() / 1000 > decoded.exp;
 }
-
-// ─── Context ──────────────────────────────────────────────────────────────────
-
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
-
-// ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   const [token, setToken] = useState<string | null>(null);
-  const [state, setState] = useState<AuthState>({
-    user: null,
-    loading: true,
-    isAuthenticated: false,
-  });
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Restore session from localStorage on mount
+  // Restore session
   useEffect(() => {
-    const stored = loadToken();
+    const stored = localStorage.getItem(TOKEN_KEY);
 
-    if (!stored || isTokenExpired(stored)) {
-      // No token or expired
-      removeToken();
-      setState({ user: null, loading: false, isAuthenticated: false });
+    if (!stored || isExpired(stored)) {
+      localStorage.removeItem(TOKEN_KEY);
+      setLoading(false);
       return;
     }
 
-    // Valid token — decode user from it (no extra network call needed)
     const decoded = decodeToken(stored);
-    if (!decoded) {
-      removeToken();
-      setState({ user: null, loading: false, isAuthenticated: false });
-      return;
-    }
-
     setToken(stored);
-    setState({
-      user: {
-        _id: decoded._id ?? "",
-        name: (decoded as any).name ?? "",
-        email: (decoded as any).email ?? "",
-        role: (decoded as any).role,
-      },
-      loading: false,
-      isAuthenticated: true,
-    });
+    setUser(decoded);
+    setLoading(false);
+
+    // Auto logout when token expires
+    const timeout = decoded!.exp * 1000 - Date.now();
+    setTimeout(() => logout(), timeout);
   }, []);
 
-  // ── login ──
   const login = useCallback(async (email: string, password: string) => {
     try {
       const res = await fetch(`${API}/auth/login`, {
@@ -128,47 +86,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await res.json();
 
       if (!res.ok) {
-        // Server returned 4xx/5xx
-        return { ok: false, message: data.message ?? "بيانات الدخول غير صحيحة" };
+        return { ok: false, message: data.message };
       }
 
-      // Backend returns { success, data: { user, token } }
-      const jwt: string = data.data?.token ?? data.token;
-      const user: AuthUser = data.data?.user ?? data.user;
+      const jwt = data.token ?? data.data?.token;
+      const decoded = decodeToken(jwt);
 
-      if (!jwt || !user) {
-        return { ok: false, message: "استجابة غير متوقعة من الخادم" };
+      if (!jwt || !decoded) {
+        return { ok: false, message: "توكن غير صالح" };
       }
 
-      saveToken(jwt);
+      localStorage.setItem(TOKEN_KEY, jwt);
       setToken(jwt);
-      setState({ user, loading: false, isAuthenticated: true });
+      setUser(decoded);
 
-      return { ok: true,...data };
+      return { ok: true };
     } catch {
-      return { ok: false, message: "تعذّر الاتصال بالخادم" };
+      return { ok: false, message: "تعذر الاتصال بالخادم" };
     }
   }, []);
 
-  // ── logout ──
   const logout = useCallback(() => {
-    removeToken();
+    localStorage.removeItem(TOKEN_KEY);
     setToken(null);
-    setState({ user: null, loading: false, isAuthenticated: false });
-    router.push("/admin/login");
+    setUser(null);
+    router.replace("/admin/login");
   }, [router]);
 
   return (
-    <AuthContext.Provider value={{ ...state, token, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        isAuthenticated: !!user,
+        login,
+        logout,
+        token,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
-
-export function useAuth(): AuthContextValue {
+export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }

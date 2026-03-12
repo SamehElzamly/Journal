@@ -12,6 +12,7 @@ router.delete("/:id", protect,authorize("admin",), asyncHandler(controller.remov
 
 // Public
 router.get("/", asyncHandler(controller.list));
-router.get("/:slug", asyncHandler(controller.getBySlug));
+router.get("/bySlug/:slug", asyncHandler(controller.getBySlug));
+router.get("/byId/:id", asyncHandler(controller.getById));
 
 export default router;

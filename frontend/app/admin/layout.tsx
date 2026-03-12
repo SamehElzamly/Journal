@@ -9,9 +9,7 @@ import ProtectedRoute from "@/components/admin/ProtectedRoute";
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <ProtectedRoute>
         <AdminShell>{children}</AdminShell>
-      </ProtectedRoute>
     </AuthProvider>
   );
 }
